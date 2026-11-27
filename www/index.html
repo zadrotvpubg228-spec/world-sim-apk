@@ -1,19 +1,17 @@
-mkdir -p ~/apk_repo/www
-cat << 'EOF' > ~/apk_repo/www/index.html
 <!DOCTYPE html>
 <html lang="ru">
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>GLOBAL COMMAND // Тактический симулятор</title>
+<title>GLOBAL COMMAND: WORLD SIMULATOR</title>
 <style>
   :root {
-    --bg: #070b11;
-    --panel: #0d141f;
-    --panel-2: #131d2d;
-    --border: #21324b;
-    --text: #e6eef8;
-    --muted: #8ca1bc;
+    --bg: #050911;
+    --panel: #0c1320;
+    --panel-2: #121c2e;
+    --border: #223552;
+    --text: #eaf2fc;
+    --muted: #8ca3c0;
     --accent: #38bdf8;
     --danger: #ef4444;
     --warn: #f59e0b;
@@ -21,14 +19,16 @@ cat << 'EOF' > ~/apk_repo/www/index.html
     --ally: #3b82f6;
   }
   * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
-  body {
+  html, body {
     margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100dvh;
     background: var(--bg);
     color: var(--text);
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     display: flex;
     flex-direction: column;
-    height: 100dvh;
     overflow: hidden;
   }
   header {
@@ -36,14 +36,22 @@ cat << 'EOF' > ~/apk_repo/www/index.html
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 8px;
-    padding: 8px 12px;
+    gap: 6px;
+    padding: 7px 10px;
     background: var(--panel);
     border-bottom: 1px solid var(--border);
     font-size: 12px;
-    z-index: 5;
+    z-index: 6;
   }
-  .hud-group { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 800;
+    letter-spacing: 0.4px;
+    color: var(--accent);
+  }
+  .hud-group { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
   .stat {
     background: var(--panel-2);
     border: 1px solid var(--border);
@@ -54,20 +62,20 @@ cat << 'EOF' > ~/apk_repo/www/index.html
     align-items: center;
   }
   .stat b { color: var(--accent); font-variant-numeric: tabular-nums; }
-  .stat.danger b { color: var(--danger); }
   .stat.warn b { color: var(--warn); }
   .stat.ok b { color: var(--ok); }
   .main {
     flex: 1;
     display: grid;
-    grid-template-columns: 1fr 350px;
+    grid-template-columns: 1fr 355px;
     min-height: 0;
   }
   @media (max-width: 880px) {
-    .main { grid-template-columns: 1fr; grid-template-rows: 50dvh 1fr; }
+    .main { grid-template-columns: 1fr; grid-template-rows: 54dvh 1fr; }
   }
-  .map-wrap { position: relative; background: #060a10; overflow: hidden; }
-  canvas { width: 100%; height: 100%; display: block; touch-action: none; }
+  .map-wrap { position: relative; background: #050911; overflow: hidden; }
+  canvas { width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
+  canvas:active { cursor: grabbing; }
   .map-overlay-top {
     position: absolute;
     top: 8px;
@@ -80,15 +88,38 @@ cat << 'EOF' > ~/apk_repo/www/index.html
   }
   .cas-box {
     pointer-events: auto;
-    background: rgba(13, 20, 31, 0.92);
+    background: rgba(12, 19, 32, 0.92);
     border: 1px solid var(--border);
     border-radius: 8px;
     padding: 6px 10px;
     font-size: 11px;
-    min-width: 170px;
+    min-width: 160px;
   }
   .cas-box .title { font-weight: 700; margin-bottom: 4px; }
   .cas-row { display: flex; justify-content: space-between; gap: 8px; margin: 2px 0; }
+  .map-controls {
+    position: absolute;
+    bottom: 10px;
+    left: 10px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    z-index: 4;
+  }
+  .map-select-bar {
+    position: absolute;
+    bottom: 10px;
+    right: 10px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    background: rgba(12, 19, 32, 0.94);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 5px 8px;
+    z-index: 5;
+  }
   .side {
     background: var(--panel);
     border-left: 1px solid var(--border);
@@ -129,16 +160,16 @@ cat << 'EOF' > ~/apk_repo/www/index.html
   }
   .card-hdr { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 4px; }
   .btn {
-    background: #1a2940;
+    background: #1a2b44;
     color: var(--text);
-    border: 1px solid #2d466a;
+    border: 1px solid #2e4b73;
     border-radius: 6px;
     padding: 5px 8px;
     font-size: 11px;
     font-weight: 600;
     cursor: pointer;
   }
-  .btn:hover { background: #233754; }
+  .btn:hover { background: #243b5c; }
   .btn.danger { background: rgba(239, 68, 68, 0.18); border-color: #ef4444; color: #fecaca; }
   .btn.ok { background: rgba(34, 197, 94, 0.18); border-color: #22c55e; color: #bbf7d0; }
   .btn.warn { background: rgba(245, 158, 11, 0.18); border-color: #f59e0b; color: #fde68a; }
@@ -153,7 +184,7 @@ cat << 'EOF' > ~/apk_repo/www/index.html
     display: flex; align-items: center; justify-content: center;
   }
   .log {
-    max-height: 120px; overflow-y: auto; font-size: 11px;
+    max-height: 115px; overflow-y: auto; font-size: 11px;
     background: #070b12; border: 1px solid var(--border); border-radius: 6px;
     padding: 6px 8px; display: flex; flex-direction: column; gap: 4px;
   }
@@ -161,12 +192,17 @@ cat << 'EOF' > ~/apk_repo/www/index.html
   .log-item.good { color: #86efac; }
   .log-item.info { color: #93c5fd; }
   .modal-backdrop {
-    position: fixed; inset: 0; background: rgba(4, 7, 12, 0.86);
-    display: flex; align-items: center; justify-content: center; z-index: 20; padding: 14px;
+    position: fixed; inset: 0; background: rgba(4, 7, 12, 0.88);
+    display: none; align-items: center; justify-content: center; z-index: 20; padding: 14px;
   }
   .modal {
-    width: 100%; max-width: 620px; max-height: 86dvh; overflow-y: auto;
-    background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 14px;
+    width: 100%; max-width: 640px; max-height: 88dvh; overflow-y: auto;
+    background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 16px;
+  }
+  .hero-banner {
+    display: flex; align-items: center; gap: 12px;
+    background: var(--panel-2); border: 1px solid var(--border);
+    border-radius: 10px; padding: 10px 12px; margin-bottom: 10px;
   }
   .country-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)); gap: 8px; margin-top: 10px; }
   .c-btn {
@@ -185,16 +221,26 @@ cat << 'EOF' > ~/apk_repo/www/index.html
 <body>
 <header>
   <div class="hud-group">
+    <div class="brand">
+      <svg viewBox="0 0 36 36" width="26" height="26">
+        <circle cx="18" cy="18" r="15" fill="none" stroke="#38bdf8" stroke-width="2.5"/>
+        <ellipse cx="18" cy="18" rx="8" ry="15" fill="none" stroke="#38bdf8" stroke-width="1.5"/>
+        <line x1="3" y1="18" x2="33" y2="18" stroke="#38bdf8" stroke-width="1.5"/>
+        <circle cx="24" cy="12" r="3" fill="#ef4444"/>
+      </svg>
+      <span>GLOBAL COMMAND</span>
+    </div>
     <div class="stat"><span>СТРАНА:</span><b id="hudMyCountry">—</b></div>
     <div class="stat ok"><span>КАПИТАЛ:</span><b id="hudCash">$0</b><span class="muted" id="hudIncome">(+$0/ч)</span></div>
     <div class="stat warn"><span>СЕТЬ:</span><b id="hudVolt">230 В</b><span class="muted" id="hudPower">0/0 МВт</span></div>
     <div class="stat"><span>ВРЕМЯ:</span><b id="hudClock">День 1 • 06:00</b></div>
   </div>
   <div class="hud-group">
-    <button class="btn active" id="spd1" onclick="setSpeed(1)">1x (24ч=30м)</button>
+    <button class="btn active" id="spd1" onclick="setSpeed(1)">1x</button>
     <button class="btn" id="spd5" onclick="setSpeed(5)">5x</button>
     <button class="btn" id="spd25" onclick="setSpeed(25)">25x</button>
-    <button class="btn" onclick="openCountryPicker()">Выбрать страну</button>
+    <button class="btn" onclick="toggleFullscreen()">Полный экран</button>
+    <button class="btn" onclick="openCountryPicker()">Список стран</button>
   </div>
 </header>
 <div class="main">
@@ -214,6 +260,15 @@ cat << 'EOF' > ~/apk_repo/www/index.html
         <div class="cas-row"><span>Раненые:</span><b style="color:#fbbf24" id="enWounded">0</b></div>
       </div>
     </div>
+    <div class="map-controls">
+      <button class="btn" onclick="zoomMap(1.2)">+ Зум</button>
+      <button class="btn" onclick="zoomMap(0.83)">- Зум</button>
+      <button class="btn" onclick="resetMapView()">Сброс карты</button>
+    </div>
+    <div class="map-select-bar" id="selectedCountryBar">
+      <span class="muted" id="selCountryLabel">Тапни страну на карте</span>
+      <button class="btn ok" id="btnSetMainCountry" onclick="setSelectedAsMain()">Выбрать как основную</button>
+    </div>
   </div>
   <div class="side">
     <div class="tabs">
@@ -231,14 +286,23 @@ cat << 'EOF' > ~/apk_repo/www/index.html
 </div>
 <div class="modal-backdrop" id="startModal">
   <div class="modal">
-    <h3 style="margin:0 0 6px">Выбор страны в глобальном мире</h3>
-    <div class="muted">24 игровых часа = 30 реальных минут (1 игровой час = 75 сек). В мире идут конфликты и союзы — ты можешь спокойно развиваться, строить заводы, АЭС/ТЭС/ГЭС, ЖД и ПВО, а затем открыть любую страну и нажать «Война», «Союз» или «Перемирие».</div>
+    <div class="hero-banner">
+      <svg viewBox="0 0 84 64" width="76" height="58" style="flex-shrink:0">
+        <rect x="2" y="2" width="80" height="60" rx="10" fill="#07101d" stroke="#38bdf8" stroke-width="2"/>
+        <circle cx="42" cy="32" r="20" fill="none" stroke="#38bdf8" stroke-width="1.6" stroke-dasharray="4 3"/>
+        <circle cx="42" cy="32" r="9" fill="rgba(56,189,248,0.18)" stroke="#38bdf8" stroke-width="1.5"/>
+        <polygon points="42,8 46,20 38,20" fill="#38bdf8"/>
+        <circle cx="60" cy="20" r="4" fill="#ef4444"/>
+      </svg>
+      <div>
+        <div style="font-size:16px;font-weight:800;color:#38bdf8">GLOBAL COMMAND: WORLD SIMULATOR</div>
+        <div class="muted">Выбирай страну прямо на карте и жми «Выбрать как основную», двигай карту и управляй экономикой, ПВО и ударами.</div>
+      </div>
+    </div>
     <input type="text" class="search" id="countrySearch" placeholder="Поиск страны по названию или коду..." oninput="renderCountryPickerList()" />
     <div class="country-grid" id="startCountryList"></div>
   </div>
 </div>
-EOF
-  cat << 'EOF' >> ~/apk_repo/www/index.html
 <script>
 const GAME_SEC_PER_REAL_SEC = 3600 / 75;
 
@@ -273,59 +337,31 @@ const COUNTRIES_DEF = [
 ];
 
 const BUILDINGS = [
-  { id: "npp", name: "АЭС (1200 МВт)", cost: 16000, mw: 1200, incomeHr: 460, desc: "Мощная генерация, стабильное напряжение, требует уран/топливо." },
-  { id: "tpp", name: "ТЭС (650 МВт)", cost: 7500, mw: 650, incomeHr: 280, desc: "Тепловая электростанция — быстрая генерация, чувствительна к ударам." },
+  { id: "npp", name: "АЭС (1200 МВт)", cost: 16000, mw: 1200, incomeHr: 460, desc: "Мощная генерация, стабильное напряжение." },
+  { id: "tpp", name: "ТЭС (650 МВт)", cost: 7500, mw: 650, incomeHr: 280, desc: "Тепловая электростанция — быстрая генерация." },
   { id: "hpp", name: "ГЭС (550 МВт)", cost: 8200, mw: 550, incomeHr: 320, desc: "Гидрогенерация с балансировкой пиков нагрузки." },
   { id: "bess", name: "Накопитель BESS (400 МВт)", cost: 5200, mw: 400, incomeHr: 160, desc: "Сглаживает просадки напряжения в энергосети." },
-  { id: "mine", name: "Горнодобывающий завод (руда/нефть)", cost: 6800, mw: -450, incomeHr: 560, desc: "Добыча ископаемых и сырья, стабильный доход каждый игровой час." },
+  { id: "mine", name: "Горнодобывающий завод", cost: 6800, mw: -450, incomeHr: 560, desc: "Добыча ископаемых и сырья, стабильный доход." },
   { id: "chem", name: "Химзавод и нефтепереработка", cost: 7900, mw: -520, incomeHr: 640, desc: "Топливо, полимеры и промышленная химия." },
-  { id: "steel", name: "Металлургический комбинат", cost: 8600, mw: -700, incomeHr: 710, desc: "Прокат и спецсталь для заводов, ЖД и бронетехники." },
-  { id: "rail", name: "Ж/Д магистраль и логистический узел", cost: 4500, mw: -180, incomeHr: 340, desc: "Соединяет регионы, ускоряет снабжение и переброску резервов." },
-  { id: "uav_plant", name: "Завод БПЛА, ракет и КАБ", cost: 9200, mw: -600, incomeHr: 250, desc: "Серийный выпуск дронов, крылатых ракет и планирующих боеприпасов." },
-  { id: "sam", name: "Комплекс ПВО / ПРО", cost: 8400, mw: -350, incomeHr: 0, desc: "Перехватывает дроны, ракеты, КАБы и баллистику над страной." },
-  { id: "ew", name: "Станция РЭБ и подавления", cost: 7000, mw: -300, incomeHr: 0, desc: "Глушит навигацию БПЛА и снижает точность ударов противника." },
+  { id: "steel", name: "Металлургический комбинат", cost: 8600, mw: -700, incomeHr: 710, desc: "Прокат и спецсталь для заводов и логистики." },
+  { id: "rail", name: "Ж/Д магистраль и логистика", cost: 4500, mw: -180, incomeHr: 340, desc: "Ускоряет снабжение и экономику регионов." },
+  { id: "uav_plant", name: "Завод БПЛА, ракет и КАБ", cost: 9200, mw: -600, incomeHr: 250, desc: "Серийный выпуск средств поражения." },
+  { id: "sam", name: "Комплекс ПВО / ПРО", cost: 8400, mw: -350, incomeHr: 0, desc: "Перехватывает дроны, ракеты, КАБы и баллистику." },
+  { id: "ew", name: "Станция РЭБ и подавления", cost: 7000, mw: -300, incomeHr: 0, desc: "Глушит навигацию и снижает точность ударов." },
 ];
 
 const WEAPONS = [
-  {
-    id: "recon_uav", name: "Развед-БПЛА дальнего действия", cost: 1800, speed: 64, erratic: 0.45, blast: 0, wounded: 0, kind: "uav",
-    role: "Разведка и целеуказание, вскрывает маршруты и усиливает удары",
-    svg: `<svg viewBox="0 0 60 40" width="52" height="36"><path d="M8 22 L26 18 L34 7 L38 18 L52 20 L38 23 L35 32 L30 24 L8 22 Z" fill="#38bdf8"/></svg>`
-  },
-  {
-    id: "kamikaze_uav", name: "Ударный БПЛА-камикадзе", cost: 3200, speed: 56, erratic: 0.95, blast: 1500, wounded: 3400, kind: "uav",
-    role: "Непредсказуемый курс, маневрирует, бьёт по заводам и сетям",
-    svg: `<svg viewBox="0 0 60 40" width="52" height="36"><polygon points="8,20 44,12 54,20 44,28" fill="#f59e0b"/><polygon points="22,10 34,20 22,30" fill="#fbbf24"/></svg>`
-  },
-  {
-    id: "cruise_msl", name: "Крылатая ракета", cost: 7500, speed: 95, erratic: 0.25, blast: 5200, wounded: 10200, kind: "cruise",
-    role: "Скрытный полёт на малых высотах, сильный урон по энергосетям и заводам",
-    svg: `<svg viewBox="0 0 60 40" width="52" height="36"><rect x="10" y="17" width="34" height="6" rx="2" fill="#e2e8f0"/><polygon points="44,17 55,20 44,23" fill="#ef4444"/><polygon points="16,17 24,10 28,17" fill="#94a3b8"/></svg>`
-  },
-  {
-    id: "kab_glide", name: "КАБ / Планирующая авиабомба", cost: 4600, speed: 80, erratic: 0.15, blast: 3900, wounded: 7800, kind: "kab",
-    role: "Тяжёлый фугасный удар по узлам и обороне",
-    svg: `<svg viewBox="0 0 60 40" width="52" height="36"><ellipse cx="32" cy="20" rx="16" ry="5" fill="#fb923c"/><polygon points="10,15 20,20 10,25" fill="#f97316"/></svg>`
-  },
-  {
-    id: "ballistic", name: "Баллистическая ракета", cost: 14500, speed: 150, erratic: 0.08, blast: 15500, wounded: 30000, kind: "ballistic",
-    role: "Сверхбыстрый подлёт, пробивает часть ПВО, тяжёлые потери",
-    svg: `<svg viewBox="0 0 60 40" width="52" height="36"><rect x="12" y="16" width="30" height="8" rx="3" fill="#f87171"/><polygon points="42,16 56,20 42,24" fill="#fca5a5"/><rect x="8" y="14" width="6" height="12" fill="#dc2626"/></svg>`
-  },
-  {
-    id: "sead_suppr", name: "Установка подавления ПВО / РЛС", cost: 8900, speed: 108, erratic: 0.2, blast: 2400, wounded: 4500, kind: "sead",
-    role: "Поражает вражеские радары и ПВО, снижая защиту цели",
-    svg: `<svg viewBox="0 0 60 40" width="52" height="36"><path d="M10 20 L46 20 M36 12 L50 20 L36 28" stroke="#c084fc" stroke-width="3" fill="none"/></svg>`
-  },
-  {
-    id: "nuke", name: "Ядерный удар (стратегический)", cost: 48000, speed: 180, erratic: 0.02, blast: 280000, wounded: 520000, kind: "nuke",
-    role: "Масштабные разрушения и потери, обвал сети и экономики",
-    svg: `<svg viewBox="0 0 60 40" width="52" height="36"><circle cx="30" cy="20" r="5" fill="#ef4444"/><circle cx="30" cy="20" r="12" stroke="#facc15" stroke-width="2" fill="none" stroke-dasharray="4 3"/></svg>`
-  }
+  { id: "recon_uav", name: "Развед-БПЛА дальнего действия", cost: 1800, speed: 64, erratic: 0.45, blast: 0, wounded: 0, kind: "uav", role: "Разведка и целеуказание", svg: `<svg viewBox="0 0 60 40" width="52" height="36"><path d="M8 22 L26 18 L34 7 L38 18 L52 20 L38 23 L35 32 L30 24 L8 22 Z" fill="#38bdf8"/></svg>` },
+  { id: "kamikaze_uav", name: "Ударный БПЛА-камикадзе", cost: 3200, speed: 56, erratic: 0.95, blast: 1500, wounded: 3400, kind: "uav", role: "Маневрирующий ударный дрон", svg: `<svg viewBox="0 0 60 40" width="52" height="36"><polygon points="8,20 44,12 54,20 44,28" fill="#f59e0b"/><polygon points="22,10 34,20 22,30" fill="#fbbf24"/></svg>` },
+  { id: "cruise_msl", name: "Крылатая ракета", cost: 7500, speed: 95, erratic: 0.25, blast: 5200, wounded: 10200, kind: "cruise", role: "Удар по заводам и энергосетям", svg: `<svg viewBox="0 0 60 40" width="52" height="36"><rect x="10" y="17" width="34" height="6" rx="2" fill="#e2e8f0"/><polygon points="44,17 55,20 44,23" fill="#ef4444"/></svg>` },
+  { id: "kab_glide", name: "КАБ / Планирующая авиабомба", cost: 4600, speed: 80, erratic: 0.15, blast: 3900, wounded: 7800, kind: "kab", role: "Тяжёлый фугасный удар", svg: `<svg viewBox="0 0 60 40" width="52" height="36"><ellipse cx="32" cy="20" rx="16" ry="5" fill="#fb923c"/><polygon points="10,15 20,20 10,25" fill="#f97316"/></svg>` },
+  { id: "ballistic", name: "Баллистическая ракета", cost: 14500, speed: 150, erratic: 0.08, blast: 15500, wounded: 30000, kind: "ballistic", role: "Сверхбыстрый подлёт и тяжёлый урон", svg: `<svg viewBox="0 0 60 40" width="52" height="36"><rect x="12" y="16" width="30" height="8" rx="3" fill="#f87171"/><polygon points="42,16 56,20 42,24" fill="#fca5a5"/></svg>` },
+  { id: "sead_suppr", name: "Установка подавления ПВО / РЛС", cost: 8900, speed: 108, erratic: 0.2, blast: 2400, wounded: 4500, kind: "sead", role: "Подавляет ПВО и РЭБ противника", svg: `<svg viewBox="0 0 60 40" width="52" height="36"><path d="M10 20 L46 20 M36 12 L50 20 L36 28" stroke="#c084fc" stroke-width="3" fill="none"/></svg>` },
+  { id: "nuke", name: "Ядерный удар (стратегический)", cost: 48000, speed: 180, erratic: 0.02, blast: 280000, wounded: 520000, kind: "nuke", role: "Критическое поражение и обвал сети", svg: `<svg viewBox="0 0 60 40" width="52" height="36"><circle cx="30" cy="20" r="5" fill="#ef4444"/><circle cx="30" cy="20" r="12" stroke="#facc15" stroke-width="2" fill="none" stroke-dasharray="4 3"/></svg>` }
 ];
 
 const state = {
-  myId: null,
+  myId: "UKR",
   selectedCountryId: "RUS",
   activeTab: "build",
   speed: 1,
@@ -340,13 +376,50 @@ const state = {
   buildings: {},
   dead: {},
   wounded: {},
+  cam: { x: 0, y: 0, scale: 1 }
 };
 
 function relKey(a, b) { return [a, b].sort().join("|"); }
 function getRel(a, b) { return a === b ? "self" : (state.relations[relKey(a, b)] || "neutral"); }
 function setRel(a, b, status) { if (a !== b) state.relations[relKey(a, b)] = status; }
 
-function initWorld() {
+function toggleFullscreen() {
+  if (!document.fullscreenElement) {
+    document.documentElement.requestFullscreen?.().catch(() => {});
+  } else {
+    document.exitFullscreen?.().catch(() => {});
+  }
+}
+
+function zoomMap(factor) {
+  state.cam.scale = Math.max(0.75, Math.min(2.6, state.cam.scale * factor));
+}
+
+function resetMapView() {
+  state.cam.x = 0;
+  state.cam.y = 0;
+  state.cam.scale = 1;
+}
+
+function worldToScreen(nx, ny, w, h) {
+  const cx = w * 0.5;
+  const cy = h * 0.5;
+  const baseX = nx * w;
+  const baseY = ny * h;
+  return {
+    x: cx + (baseX - cx) * state.cam.scale + state.cam.x,
+    y: cy + (baseY - cy) * state.cam.scale + state.cam.y
+  };
+}
+
+function screenToWorld(sx, sy, w, h) {
+  const cx = w * 0.5;
+  const cy = h * 0.5;
+  const baseX = cx + (sx - state.cam.x - cx) / state.cam.scale;
+  const baseY = cy + (sy - state.cam.y - cy) / state.cam.scale;
+  return { nx: baseX / w, ny: baseY / h };
+}
+  function initWorld() {
   state.countries = {};
   state.buildings = {};
   state.dead = {};
@@ -376,7 +449,7 @@ function initWorld() {
   setRel("DEU", "POL", "ally");
   setRel("CHN", "RUS", "ally");
 
-  addLog("Глобальный мир запущен. Выберите свою страну, стройте инфраструктуру или вступайте в конфликты.", "info");
+  addLog("Карта готова. Тапни страну и нажми «Выбрать как основную».", "info");
 }
 
 function addLog(text, kind = "info") {
@@ -457,7 +530,7 @@ function launchWeapon(weaponId, targetId) {
   }
   me.cash -= w.cost;
   spawnProjectile(myId, targetId, w);
-  addLog(`Запущен [${w.name}] по направлению к ${state.countries[targetId].name} (цель скрыта до подлёта).`, "info");
+  addLog(`Запущен [${w.name}] по направлению к ${state.countries[targetId].name}.`, "info");
 }
 
 function resolveHit(proj) {
@@ -473,7 +546,7 @@ function resolveHit(proj) {
 
   if (w.kind === "recon_uav" || w.blast === 0) {
     state.flashes.push({ x: dst.x, y: dst.y, color: "#38bdf8", r: 18, life: 0.8 });
-    addLog(`Развед-БПЛА выполнил пролёт над ${dst.name}: данные разведки обновлены.`, "info");
+    addLog(`Развед-БПЛА выполнил пролёт над ${dst.name}.`, "info");
     return;
   }
 
@@ -503,7 +576,7 @@ function resolveHit(proj) {
     dst.cash = Math.max(1000, Math.round(dst.cash * 0.45));
     addLog(`ЯДЕРНЫЙ УДАР по ${dst.name}! Погибших: +${deadAdd.toLocaleString()}, раненых: +${woundAdd.toLocaleString()}.`, "alert");
   } else {
-    addLog(`Прилёт [${w.name}] в ${dst.name}: погибших +${deadAdd.toLocaleString()}, раненых +${woundAdd.toLocaleString()}, напряжение сети просело.`, "alert");
+    addLog(`Прилёт [${w.name}] в ${dst.name}: погибших +${deadAdd.toLocaleString()}, раненых +${woundAdd.toLocaleString()}.`, "alert");
   }
 
   state.flashes.push({
@@ -591,7 +664,7 @@ function stepSimulation(realDt) {
         const chosen = pool[Math.floor(Math.random() * pool.length)];
         spawnProjectile(attacker, defender, chosen);
         if (defender === state.myId) {
-          addLog(`ТРЕВОГА! Зафиксирован пуск [${chosen.name}] в вашу сторону (курс меняется).`, "alert");
+          addLog(`ТРЕВОГА! Зафиксирован пуск [${chosen.name}] в вашу сторону.`, "alert");
         }
       }
     }
@@ -629,10 +702,8 @@ function stepSimulation(realDt) {
     state.flashes[i].life -= dt;
     if (state.flashes[i].life <= 0) state.flashes.splice(i, 1);
   }
-}
-EOF
-  cat << 'EOF' >> ~/apk_repo/www/index.html
-const canvas = document.getElementById("gameCanvas");
+        }
+  const canvas = document.getElementById("gameCanvas");
 const ctx = canvas.getContext("2d");
 
 function resizeCanvas() {
@@ -644,21 +715,69 @@ function resizeCanvas() {
 }
 window.addEventListener("resize", resizeCanvas);
 
-canvas.addEventListener("click", (e) => {
-  const rect = canvas.getBoundingClientRect();
-  const nx = (e.clientX - rect.left) / rect.width;
-  const ny = (e.clientY - rect.top) / rect.height;
-  let best = null;
-  let bestDist = 0.06;
-  for (const c of COUNTRIES_DEF) {
-    const d = Math.hypot(c.x - nx, c.y - ny);
-    if (d < bestDist) { bestDist = d; best = c.id; }
-  }
-  if (best) {
-    state.selectedCountryId = best;
-    renderPanel();
+let dragState = { active: false, startX: 0, startY: 0, moved: false };
+
+canvas.addEventListener("pointerdown", (e) => {
+  dragState = { active: true, startX: e.clientX, startY: e.clientY, moved: false };
+});
+
+window.addEventListener("pointermove", (e) => {
+  if (!dragState.active) return;
+  const dx = e.clientX - dragState.startX;
+  const dy = e.clientY - dragState.startY;
+  if (Math.hypot(dx, dy) > 4) dragState.moved = true;
+  state.cam.x += dx;
+  state.cam.y += dy;
+  dragState.startX = e.clientX;
+  dragState.startY = e.clientY;
+});
+
+window.addEventListener("pointerup", (e) => {
+  if (!dragState.active) return;
+  const wasClick = !dragState.moved;
+  dragState.active = false;
+  if (wasClick) {
+    const rect = canvas.getBoundingClientRect();
+    const { nx, ny } = screenToWorld(e.clientX - rect.left, e.clientY - rect.top, rect.width, rect.height);
+    let best = null;
+    let bestDist = 0.075 / Math.sqrt(state.cam.scale);
+    for (const c of COUNTRIES_DEF) {
+      const d = Math.hypot(c.x - nx, c.y - ny);
+      if (d < bestDist) { bestDist = d; best = c.id; }
+    }
+    if (best) {
+      state.selectedCountryId = best;
+      renderSelectedCountryBar();
+      renderPanel();
+    }
   }
 });
+
+function renderSelectedCountryBar() {
+  const lbl = document.getElementById("selCountryLabel");
+  const btn = document.getElementById("btnSetMainCountry");
+  if (!lbl || !btn) return;
+  const sel = state.countries[state.selectedCountryId];
+  if (!sel) {
+    lbl.textContent = "Тапни страну на карте";
+    btn.disabled = true;
+    return;
+  }
+  const isMain = state.myId === sel.id;
+  lbl.innerHTML = `Выбрана: <b>${sel.name}</b>`;
+  btn.disabled = isMain;
+  btn.textContent = isMain ? "Уже основная" : "Выбрать как основную";
+}
+
+function setSelectedAsMain() {
+  const selId = state.selectedCountryId;
+  if (!selId || !state.countries[selId]) return;
+  state.myId = selId;
+  const other = COUNTRIES_DEF.find(c => c.id !== selId);
+  if (other) state.selectedCountryId = other.id;
+  addLog(`Основная страна выбрана на карте: ${state.countries[selId].name}.`, "good");
+  renderAll();
+}
 
 function drawMap() {
   const rect = canvas.getBoundingClientRect();
@@ -666,24 +785,30 @@ function drawMap() {
   const h = rect.height;
   ctx.clearRect(0, 0, w, h);
 
-  ctx.strokeStyle = "rgba(56, 189, 248, 0.07)";
+  const step = 48 * state.cam.scale;
+  const ox = ((state.cam.x % step) + step) % step;
+  const oy = ((state.cam.y % step) + step) % step;
+
+  ctx.strokeStyle = "rgba(56, 189, 248, 0.08)";
   ctx.lineWidth = 1;
-  for (let gx = 0; gx <= w; gx += 48) { ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, h); ctx.stroke(); }
-  for (let gy = 0; gy <= h; gy += 48) { ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(w, gy); ctx.stroke(); }
+  for (let gx = ox; gx <= w; gx += step) { ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, h); ctx.stroke(); }
+  for (let gy = oy; gy <= h; gy += step) { ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(w, gy); ctx.stroke(); }
 
   if (state.myId && state.countries[state.myId]) {
     const me = state.countries[state.myId];
+    const pMe = worldToScreen(me.x, me.y, w, h);
     for (const c of COUNTRIES_DEF) {
       if (c.id === state.myId) continue;
       const rel = getRel(state.myId, c.id);
       if (rel === "ally" || rel === "truce") {
+        const pC = worldToScreen(c.x, c.y, w, h);
         ctx.save();
         ctx.setLineDash([6, 5]);
         ctx.strokeStyle = rel === "ally" ? "rgba(59, 130, 246, 0.55)" : "rgba(245, 158, 11, 0.45)";
         ctx.lineWidth = 2;
         ctx.beginPath();
-        ctx.moveTo(me.x * w, me.y * h);
-        ctx.lineTo(c.x * w, c.y * h);
+        ctx.moveTo(pMe.x, pMe.y);
+        ctx.lineTo(pC.x, pC.y);
         ctx.stroke();
         ctx.restore();
       }
@@ -691,8 +816,7 @@ function drawMap() {
   }
 
   for (const c of COUNTRIES_DEF) {
-    const px = c.x * w;
-    const py = c.y * h;
+    const { x: px, y: py } = worldToScreen(c.x, c.y, w, h);
     const isMe = c.id === state.myId;
     const isSel = c.id === state.selectedCountryId;
     const rel = state.myId ? getRel(state.myId, c.id) : "neutral";
@@ -722,7 +846,7 @@ function drawMap() {
       ctx.stroke();
     }
 
-    ctx.fillStyle = "#e6eef8";
+    ctx.fillStyle = "#eaf2fc";
     ctx.font = "600 10px sans-serif";
     ctx.textAlign = "center";
     const tag = isMe ? `${c.name} [ВЫ]` : rel === "war" ? `${c.name} [ВОЙНА]` : c.name;
@@ -730,8 +854,7 @@ function drawMap() {
   }
 
   for (const p of state.projectiles) {
-    const px = p.x * w;
-    const py = p.y * h;
+    const { x: px, y: py } = worldToScreen(p.x, p.y, w, h);
     const isThreatToMe = p.toId === state.myId;
     const isMine = p.fromId === state.myId;
     ctx.strokeStyle = isThreatToMe ? "#ef4444" : isMine ? "#38bdf8" : "#f59e0b";
@@ -748,11 +871,12 @@ function drawMap() {
   }
 
   for (const f of state.flashes) {
+    const { x: fx, y: fy } = worldToScreen(f.x, f.y, w, h);
     ctx.strokeStyle = f.color;
     ctx.globalAlpha = Math.max(0, f.life);
     ctx.lineWidth = 3;
     ctx.beginPath();
-    ctx.arc(f.x * w, f.y * h, f.r * (1.3 - f.life * 0.3), 0, Math.PI * 2);
+    ctx.arc(fx, fy, f.r * (1.3 - f.life * 0.3), 0, Math.PI * 2);
     ctx.stroke();
     ctx.globalAlpha = 1;
   }
@@ -775,7 +899,7 @@ function renderCountryPickerList() {
         if (other) state.selectedCountryId = other.id;
       }
       document.getElementById("startModal").style.display = "none";
-      addLog(`Выбрана страна: ${c.name}. Развивайте экономику, сеть и ПВО или объявляйте войну.`, "good");
+      addLog(`Выбрана страна: ${c.name}.`, "good");
       renderAll();
     };
     box.appendChild(btn);
@@ -820,10 +944,10 @@ function renderPanel() {
         <div class="card-hdr"><b>Цель: ${sel.name}</b><span class="muted">Статус: <b>${rel.toUpperCase()}</b></span></div>
         <div class="row" style="max-height:84px;overflow-y:auto">
           ${COUNTRIES_DEF.filter(c => c.id !== myId).map(c =>
-            `<button class="btn ${c.id === selId ? "active" : ""}" onclick="state.selectedCountryId='${c.id}';renderPanel()">${c.name}</button>`
+            `<button class="btn ${c.id === selId ? "active" : ""}" onclick="state.selectedCountryId='${c.id}';renderSelectedCountryBar();renderPanel()">${c.name}</button>`
           ).join("")}
         </div>
-        ${rel !== "war" ? `<div class="muted" style="margin-top:6px;color:#fbbf24">Нажмите «Война» во вкладке МИР / ДИП для ударов по стране ${sel.name}.</div>` : ""}
+        ${rel !== "war" ? `<div class="muted" style="margin-top:6px;color:#fbbf24">Нажмите «Война» во вкладке МИР / ДИП для ударов по ${sel.name}.</div>` : ""}
       </div>
     ` + WEAPONS.map(w => `
       <div class="card">
@@ -840,7 +964,7 @@ function renderPanel() {
       </div>
     `).join("");
   } else if (state.activeTab === "alert") {
-    body.innerHTML = `<div class="muted">Ручное управление тревогами. Тревога снижает потери от ударов, но даёт небольшую нагрузку на экономику.</div>` +
+    body.innerHTML = `<div class="muted">Ручное управление тревогами снижает потери при ударах.</div>` +
       COUNTRIES_DEF.map(c => {
         const active = !!state.alerts[c.id];
         return `
@@ -854,7 +978,7 @@ function renderPanel() {
         `;
       }).join("");
   } else if (state.activeTab === "world") {
-    body.innerHTML = `<div class="muted">Мир и дипломатия: развивайтесь, заключайте союзы и перемирия или объявляйте войну.</div>` +
+    body.innerHTML = `<div class="muted">Дипломатия, союзы, перемирие и объявление войны.</div>` +
       COUNTRIES_DEF.filter(c => c.id !== myId).map(c => {
         const cur = state.countries[c.id];
         const rel = getRel(myId, c.id);
@@ -910,11 +1034,10 @@ function renderHud() {
   ).join("");
 }
 
-function renderAll() { renderHud(); renderPanel(); drawMap(); }
+function renderAll() { renderHud(); renderSelectedCountryBar(); renderPanel(); drawMap(); }
 
 initWorld();
 resizeCanvas();
-openCountryPicker();
 renderAll();
 
 let lastTs = performance.now();
@@ -930,5 +1053,3 @@ requestAnimationFrame(loop);
 </script>
 </body>
 </html>
-EOF
-    
