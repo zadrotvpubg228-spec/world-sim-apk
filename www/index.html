@@ -1,0 +1,934 @@
+mkdir -p ~/apk_repo/www
+cat << 'EOF' > ~/apk_repo/www/index.html
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>GLOBAL COMMAND // Тактический симулятор</title>
+<style>
+  :root {
+    --bg: #070b11;
+    --panel: #0d141f;
+    --panel-2: #131d2d;
+    --border: #21324b;
+    --text: #e6eef8;
+    --muted: #8ca1bc;
+    --accent: #38bdf8;
+    --danger: #ef4444;
+    --warn: #f59e0b;
+    --ok: #22c55e;
+    --ally: #3b82f6;
+  }
+  * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+    overflow: hidden;
+  }
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 12px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    font-size: 12px;
+    z-index: 5;
+  }
+  .hud-group { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .stat {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 4px 8px;
+    display: flex;
+    gap: 5px;
+    align-items: center;
+  }
+  .stat b { color: var(--accent); font-variant-numeric: tabular-nums; }
+  .stat.danger b { color: var(--danger); }
+  .stat.warn b { color: var(--warn); }
+  .stat.ok b { color: var(--ok); }
+  .main {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 1fr 350px;
+    min-height: 0;
+  }
+  @media (max-width: 880px) {
+    .main { grid-template-columns: 1fr; grid-template-rows: 50dvh 1fr; }
+  }
+  .map-wrap { position: relative; background: #060a10; overflow: hidden; }
+  canvas { width: 100%; height: 100%; display: block; touch-action: none; }
+  .map-overlay-top {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    right: 8px;
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    pointer-events: none;
+  }
+  .cas-box {
+    pointer-events: auto;
+    background: rgba(13, 20, 31, 0.92);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 6px 10px;
+    font-size: 11px;
+    min-width: 170px;
+  }
+  .cas-box .title { font-weight: 700; margin-bottom: 4px; }
+  .cas-row { display: flex; justify-content: space-between; gap: 8px; margin: 2px 0; }
+  .side {
+    background: var(--panel);
+    border-left: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+  .tabs {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    border-bottom: 1px solid var(--border);
+    background: var(--panel-2);
+  }
+  .tab {
+    padding: 9px 4px;
+    text-align: center;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--muted);
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+  }
+  .tab.active { color: var(--accent); border-bottom-color: var(--accent); background: var(--panel); }
+  .panel-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .card {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-size: 12px;
+  }
+  .card-hdr { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 4px; }
+  .btn {
+    background: #1a2940;
+    color: var(--text);
+    border: 1px solid #2d466a;
+    border-radius: 6px;
+    padding: 5px 8px;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .btn:hover { background: #233754; }
+  .btn.danger { background: rgba(239, 68, 68, 0.18); border-color: #ef4444; color: #fecaca; }
+  .btn.ok { background: rgba(34, 197, 94, 0.18); border-color: #22c55e; color: #bbf7d0; }
+  .btn.warn { background: rgba(245, 158, 11, 0.18); border-color: #f59e0b; color: #fde68a; }
+  .btn.active { background: var(--accent); color: #05101a; border-color: var(--accent); }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .weap-item { display: grid; grid-template-columns: 58px 1fr; gap: 8px; align-items: center; }
+  .weap-thumb {
+    width: 58px; height: 44px;
+    background: #070c14;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .log {
+    max-height: 120px; overflow-y: auto; font-size: 11px;
+    background: #070b12; border: 1px solid var(--border); border-radius: 6px;
+    padding: 6px 8px; display: flex; flex-direction: column; gap: 4px;
+  }
+  .log-item.alert { color: #fca5a5; }
+  .log-item.good { color: #86efac; }
+  .log-item.info { color: #93c5fd; }
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(4, 7, 12, 0.86);
+    display: flex; align-items: center; justify-content: center; z-index: 20; padding: 14px;
+  }
+  .modal {
+    width: 100%; max-width: 620px; max-height: 86dvh; overflow-y: auto;
+    background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 14px;
+  }
+  .country-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)); gap: 8px; margin-top: 10px; }
+  .c-btn {
+    text-align: left; background: var(--panel-2); border: 1px solid var(--border);
+    border-radius: 8px; padding: 8px 10px; color: var(--text); cursor: pointer; font-size: 12px;
+  }
+  .c-btn:hover { border-color: var(--accent); }
+  .muted { color: var(--muted); font-size: 11px; }
+  .row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  input.search {
+    width: 100%; padding: 7px 10px; border-radius: 6px; border: 1px solid var(--border);
+    background: var(--panel-2); color: var(--text); font-size: 12px; margin-top: 8px;
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="hud-group">
+    <div class="stat"><span>СТРАНА:</span><b id="hudMyCountry">—</b></div>
+    <div class="stat ok"><span>КАПИТАЛ:</span><b id="hudCash">$0</b><span class="muted" id="hudIncome">(+$0/ч)</span></div>
+    <div class="stat warn"><span>СЕТЬ:</span><b id="hudVolt">230 В</b><span class="muted" id="hudPower">0/0 МВт</span></div>
+    <div class="stat"><span>ВРЕМЯ:</span><b id="hudClock">День 1 • 06:00</b></div>
+  </div>
+  <div class="hud-group">
+    <button class="btn active" id="spd1" onclick="setSpeed(1)">1x (24ч=30м)</button>
+    <button class="btn" id="spd5" onclick="setSpeed(5)">5x</button>
+    <button class="btn" id="spd25" onclick="setSpeed(25)">25x</button>
+    <button class="btn" onclick="openCountryPicker()">Выбрать страну</button>
+  </div>
+</header>
+<div class="main">
+  <div class="map-wrap">
+    <canvas id="gameCanvas"></canvas>
+    <div class="map-overlay-top">
+      <div class="cas-box">
+        <div class="title" style="color:#93c5fd">НАША СТОРОНА (<span id="lblMyShort">—</span>)</div>
+        <div class="cas-row"><span>Население:</span><b id="myPop">0</b></div>
+        <div class="cas-row"><span>Погибшие:</span><b style="color:#f87171" id="myDead">0</b></div>
+        <div class="cas-row"><span>Раненые:</span><b style="color:#fbbf24" id="myWounded">0</b></div>
+      </div>
+      <div class="cas-box">
+        <div class="title" style="color:#fca5a5">ПРОТИВНИК (<span id="lblEnShort">—</span>)</div>
+        <div class="cas-row"><span>Население:</span><b id="enPop">0</b></div>
+        <div class="cas-row"><span>Погибшие:</span><b style="color:#f87171" id="enDead">0</b></div>
+        <div class="cas-row"><span>Раненые:</span><b style="color:#fbbf24" id="enWounded">0</b></div>
+      </div>
+    </div>
+  </div>
+  <div class="side">
+    <div class="tabs">
+      <div class="tab active" data-tab="build" onclick="switchTab('build')">СТРОЙКА</div>
+      <div class="tab" data-tab="strike" onclick="switchTab('strike')">УДАРЫ</div>
+      <div class="tab" data-tab="alert" onclick="switchTab('alert')">ТРЕВОГА</div>
+      <div class="tab" data-tab="world" onclick="switchTab('world')">МИР / ДИП</div>
+    </div>
+    <div class="panel-body" id="panelBody"></div>
+    <div style="padding: 0 10px 10px;">
+      <div class="muted" style="margin-bottom:4px">ОПЕРАТИВНЫЙ ЖУРНАЛ</div>
+      <div class="log" id="eventLog"></div>
+    </div>
+  </div>
+</div>
+<div class="modal-backdrop" id="startModal">
+  <div class="modal">
+    <h3 style="margin:0 0 6px">Выбор страны в глобальном мире</h3>
+    <div class="muted">24 игровых часа = 30 реальных минут (1 игровой час = 75 сек). В мире идут конфликты и союзы — ты можешь спокойно развиваться, строить заводы, АЭС/ТЭС/ГЭС, ЖД и ПВО, а затем открыть любую страну и нажать «Война», «Союз» или «Перемирие».</div>
+    <input type="text" class="search" id="countrySearch" placeholder="Поиск страны по названию или коду..." oninput="renderCountryPickerList()" />
+    <div class="country-grid" id="startCountryList"></div>
+  </div>
+</div>
+EOF
+  cat << 'EOF' >> ~/apk_repo/www/index.html
+<script>
+const GAME_SEC_PER_REAL_SEC = 3600 / 75;
+
+const COUNTRIES_DEF = [
+  { id: "UKR", name: "Украина", x: 0.565, y: 0.335, color: "#38bdf8", pop: 36800000, cash: 55000, powerMW: 14500, loadMW: 11200 },
+  { id: "RUS", name: "Россия", x: 0.685, y: 0.245, color: "#f87171", pop: 143000000, cash: 110000, powerMW: 38000, loadMW: 29500 },
+  { id: "USA", name: "США", x: 0.20, y: 0.37, color: "#60a5fa", pop: 335000000, cash: 210000, powerMW: 62000, loadMW: 47000 },
+  { id: "CAN", name: "Канада", x: 0.20, y: 0.24, color: "#f43f5e", pop: 40000000, cash: 95000, powerMW: 29000, loadMW: 21000 },
+  { id: "MEX", name: "Мексика", x: 0.18, y: 0.49, color: "#10b981", pop: 129000000, cash: 62000, powerMW: 17000, loadMW: 13500 },
+  { id: "BRA", name: "Бразилия", x: 0.31, y: 0.67, color: "#4ade80", pop: 215000000, cash: 78000, powerMW: 25000, loadMW: 18500 },
+  { id: "ARG", name: "Аргентина", x: 0.28, y: 0.80, color: "#7dd3fc", pop: 46000000, cash: 48000, powerMW: 11000, loadMW: 8600 },
+  { id: "GBR", name: "Великобритания", x: 0.43, y: 0.29, color: "#818cf8", pop: 68000000, cash: 105000, powerMW: 21000, loadMW: 16200 },
+  { id: "FRA", name: "Франция", x: 0.455, y: 0.34, color: "#3b82f6", pop: 68000000, cash: 112000, powerMW: 34000, loadMW: 24500 },
+  { id: "DEU", name: "Германия", x: 0.48, y: 0.315, color: "#a3e635", pop: 84000000, cash: 125000, powerMW: 29000, loadMW: 22500 },
+  { id: "POL", name: "Польша", x: 0.515, y: 0.31, color: "#fb7185", pop: 37700000, cash: 64000, powerMW: 13500, loadMW: 10500 },
+  { id: "ITA", name: "Италия", x: 0.495, y: 0.375, color: "#34d399", pop: 59000000, cash: 88000, powerMW: 18000, loadMW: 14200 },
+  { id: "ESP", name: "Испания", x: 0.43, y: 0.39, color: "#fbbf24", pop: 48000000, cash: 76000, powerMW: 19000, loadMW: 14600 },
+  { id: "TUR", name: "Турция", x: 0.575, y: 0.395, color: "#ef4444", pop: 85000000, cash: 72000, powerMW: 22000, loadMW: 17500 },
+  { id: "ISR", name: "Израиль", x: 0.59, y: 0.455, color: "#6366f1", pop: 9800000, cash: 78000, powerMW: 8800, loadMW: 6700 },
+  { id: "IRN", name: "Иран", x: 0.645, y: 0.44, color: "#fb923c", pop: 89000000, cash: 66000, powerMW: 17500, loadMW: 13800 },
+  { id: "SAU", name: "Саудовская Аравия", x: 0.62, y: 0.50, color: "#22c55e", pop: 37000000, cash: 135000, powerMW: 24000, loadMW: 18000 },
+  { id: "EGY", name: "Египет", x: 0.565, y: 0.49, color: "#eab308", pop: 112000000, cash: 52000, powerMW: 15000, loadMW: 12100 },
+  { id: "NGA", name: "Нигерия", x: 0.50, y: 0.57, color: "#14b8a6", pop: 223000000, cash: 44000, powerMW: 9500, loadMW: 7900 },
+  { id: "ZAF", name: "ЮАР", x: 0.55, y: 0.77, color: "#f59e0b", pop: 61000000, cash: 58000, powerMW: 14000, loadMW: 11900 },
+  { id: "IND", name: "Индия", x: 0.72, y: 0.50, color: "#f97316", pop: 1428000000, cash: 120000, powerMW: 52000, loadMW: 41000 },
+  { id: "PAK", name: "Пакистан", x: 0.685, y: 0.475, color: "#4ade80", pop: 240000000, cash: 42000, powerMW: 11500, loadMW: 9600 },
+  { id: "CHN", name: "Китай", x: 0.78, y: 0.415, color: "#facc15", pop: 1409000000, cash: 195000, powerMW: 78000, loadMW: 61000 },
+  { id: "JPN", name: "Япония", x: 0.875, y: 0.405, color: "#2dd4bf", pop: 124000000, cash: 128000, powerMW: 26000, loadMW: 19500 },
+  { id: "KOR", name: "Южная Корея", x: 0.84, y: 0.41, color: "#60a5fa", pop: 51700000, cash: 114000, powerMW: 22000, loadMW: 16800 },
+  { id: "PRK", name: "КНДР", x: 0.84, y: 0.375, color: "#e11d48", pop: 26000000, cash: 36000, powerMW: 7200, loadMW: 6100 },
+  { id: "AUS", name: "Австралия", x: 0.84, y: 0.74, color: "#38bdf8", pop: 26500000, cash: 98000, powerMW: 19500, loadMW: 14800 },
+];
+
+const BUILDINGS = [
+  { id: "npp", name: "АЭС (1200 МВт)", cost: 16000, mw: 1200, incomeHr: 460, desc: "Мощная генерация, стабильное напряжение, требует уран/топливо." },
+  { id: "tpp", name: "ТЭС (650 МВт)", cost: 7500, mw: 650, incomeHr: 280, desc: "Тепловая электростанция — быстрая генерация, чувствительна к ударам." },
+  { id: "hpp", name: "ГЭС (550 МВт)", cost: 8200, mw: 550, incomeHr: 320, desc: "Гидрогенерация с балансировкой пиков нагрузки." },
+  { id: "bess", name: "Накопитель BESS (400 МВт)", cost: 5200, mw: 400, incomeHr: 160, desc: "Сглаживает просадки напряжения в энергосети." },
+  { id: "mine", name: "Горнодобывающий завод (руда/нефть)", cost: 6800, mw: -450, incomeHr: 560, desc: "Добыча ископаемых и сырья, стабильный доход каждый игровой час." },
+  { id: "chem", name: "Химзавод и нефтепереработка", cost: 7900, mw: -520, incomeHr: 640, desc: "Топливо, полимеры и промышленная химия." },
+  { id: "steel", name: "Металлургический комбинат", cost: 8600, mw: -700, incomeHr: 710, desc: "Прокат и спецсталь для заводов, ЖД и бронетехники." },
+  { id: "rail", name: "Ж/Д магистраль и логистический узел", cost: 4500, mw: -180, incomeHr: 340, desc: "Соединяет регионы, ускоряет снабжение и переброску резервов." },
+  { id: "uav_plant", name: "Завод БПЛА, ракет и КАБ", cost: 9200, mw: -600, incomeHr: 250, desc: "Серийный выпуск дронов, крылатых ракет и планирующих боеприпасов." },
+  { id: "sam", name: "Комплекс ПВО / ПРО", cost: 8400, mw: -350, incomeHr: 0, desc: "Перехватывает дроны, ракеты, КАБы и баллистику над страной." },
+  { id: "ew", name: "Станция РЭБ и подавления", cost: 7000, mw: -300, incomeHr: 0, desc: "Глушит навигацию БПЛА и снижает точность ударов противника." },
+];
+
+const WEAPONS = [
+  {
+    id: "recon_uav", name: "Развед-БПЛА дальнего действия", cost: 1800, speed: 64, erratic: 0.45, blast: 0, wounded: 0, kind: "uav",
+    role: "Разведка и целеуказание, вскрывает маршруты и усиливает удары",
+    svg: `<svg viewBox="0 0 60 40" width="52" height="36"><path d="M8 22 L26 18 L34 7 L38 18 L52 20 L38 23 L35 32 L30 24 L8 22 Z" fill="#38bdf8"/></svg>`
+  },
+  {
+    id: "kamikaze_uav", name: "Ударный БПЛА-камикадзе", cost: 3200, speed: 56, erratic: 0.95, blast: 1500, wounded: 3400, kind: "uav",
+    role: "Непредсказуемый курс, маневрирует, бьёт по заводам и сетям",
+    svg: `<svg viewBox="0 0 60 40" width="52" height="36"><polygon points="8,20 44,12 54,20 44,28" fill="#f59e0b"/><polygon points="22,10 34,20 22,30" fill="#fbbf24"/></svg>`
+  },
+  {
+    id: "cruise_msl", name: "Крылатая ракета", cost: 7500, speed: 95, erratic: 0.25, blast: 5200, wounded: 10200, kind: "cruise",
+    role: "Скрытный полёт на малых высотах, сильный урон по энергосетям и заводам",
+    svg: `<svg viewBox="0 0 60 40" width="52" height="36"><rect x="10" y="17" width="34" height="6" rx="2" fill="#e2e8f0"/><polygon points="44,17 55,20 44,23" fill="#ef4444"/><polygon points="16,17 24,10 28,17" fill="#94a3b8"/></svg>`
+  },
+  {
+    id: "kab_glide", name: "КАБ / Планирующая авиабомба", cost: 4600, speed: 80, erratic: 0.15, blast: 3900, wounded: 7800, kind: "kab",
+    role: "Тяжёлый фугасный удар по узлам и обороне",
+    svg: `<svg viewBox="0 0 60 40" width="52" height="36"><ellipse cx="32" cy="20" rx="16" ry="5" fill="#fb923c"/><polygon points="10,15 20,20 10,25" fill="#f97316"/></svg>`
+  },
+  {
+    id: "ballistic", name: "Баллистическая ракета", cost: 14500, speed: 150, erratic: 0.08, blast: 15500, wounded: 30000, kind: "ballistic",
+    role: "Сверхбыстрый подлёт, пробивает часть ПВО, тяжёлые потери",
+    svg: `<svg viewBox="0 0 60 40" width="52" height="36"><rect x="12" y="16" width="30" height="8" rx="3" fill="#f87171"/><polygon points="42,16 56,20 42,24" fill="#fca5a5"/><rect x="8" y="14" width="6" height="12" fill="#dc2626"/></svg>`
+  },
+  {
+    id: "sead_suppr", name: "Установка подавления ПВО / РЛС", cost: 8900, speed: 108, erratic: 0.2, blast: 2400, wounded: 4500, kind: "sead",
+    role: "Поражает вражеские радары и ПВО, снижая защиту цели",
+    svg: `<svg viewBox="0 0 60 40" width="52" height="36"><path d="M10 20 L46 20 M36 12 L50 20 L36 28" stroke="#c084fc" stroke-width="3" fill="none"/></svg>`
+  },
+  {
+    id: "nuke", name: "Ядерный удар (стратегический)", cost: 48000, speed: 180, erratic: 0.02, blast: 280000, wounded: 520000, kind: "nuke",
+    role: "Масштабные разрушения и потери, обвал сети и экономики",
+    svg: `<svg viewBox="0 0 60 40" width="52" height="36"><circle cx="30" cy="20" r="5" fill="#ef4444"/><circle cx="30" cy="20" r="12" stroke="#facc15" stroke-width="2" fill="none" stroke-dasharray="4 3"/></svg>`
+  }
+];
+
+const state = {
+  myId: null,
+  selectedCountryId: "RUS",
+  activeTab: "build",
+  speed: 1,
+  gameSeconds: 6 * 3600,
+  hourAccumulator: 0,
+  countries: {},
+  relations: {},
+  projectiles: [],
+  flashes: [],
+  logs: [],
+  alerts: {},
+  buildings: {},
+  dead: {},
+  wounded: {},
+};
+
+function relKey(a, b) { return [a, b].sort().join("|"); }
+function getRel(a, b) { return a === b ? "self" : (state.relations[relKey(a, b)] || "neutral"); }
+function setRel(a, b, status) { if (a !== b) state.relations[relKey(a, b)] = status; }
+
+function initWorld() {
+  state.countries = {};
+  state.buildings = {};
+  state.dead = {};
+  state.wounded = {};
+  state.alerts = {};
+  state.relations = {};
+  state.projectiles = [];
+  state.flashes = [];
+  state.logs = [];
+
+  for (const c of COUNTRIES_DEF) {
+    state.countries[c.id] = { ...c };
+    state.buildings[c.id] = {
+      npp: 1, tpp: 1, hpp: 1, bess: 1,
+      mine: 1, chem: 1, steel: 1, rail: 1,
+      uav_plant: 1, sam: 1, ew: 1
+    };
+    state.dead[c.id] = 0;
+    state.wounded[c.id] = 0;
+    state.alerts[c.id] = false;
+  }
+
+  setRel("UKR", "RUS", "war");
+  setRel("ISR", "IRN", "war");
+  setRel("USA", "ISR", "ally");
+  setRel("POL", "UKR", "ally");
+  setRel("DEU", "POL", "ally");
+  setRel("CHN", "RUS", "ally");
+
+  addLog("Глобальный мир запущен. Выберите свою страну, стройте инфраструктуру или вступайте в конфликты.", "info");
+}
+
+function addLog(text, kind = "info") {
+  const day = Math.floor(state.gameSeconds / 86400) + 1;
+  const rem = state.gameSeconds % 86400;
+  const hh = String(Math.floor(rem / 3600)).padStart(2, "0");
+  const mm = String(Math.floor((rem % 3600) / 60)).padStart(2, "0");
+  state.logs.unshift({ time: `Д${day} ${hh}:${mm}`, text, kind });
+  if (state.logs.length > 70) state.logs.pop();
+}
+
+function getCountryPower(cid) {
+  const c = state.countries[cid];
+  const b = state.buildings[cid] || {};
+  let gen = c.powerMW;
+  let load = c.loadMW;
+  for (const item of BUILDINGS) {
+    const cnt = b[item.id] || 0;
+    if (item.mw > 0) gen += cnt * item.mw;
+    else load += cnt * Math.abs(item.mw);
+  }
+  if (state.alerts[cid]) load = Math.round(load * 1.07);
+  return { gen, load };
+}
+
+function getVoltage(cid) {
+  const { gen, load } = getCountryPower(cid);
+  const b = state.buildings[cid] || {};
+  const bessBoost = Math.min(20, (b.bess || 0) * 2.5);
+  if (load <= 0) return 230;
+  const ratio = gen / load;
+  if (ratio >= 1) return 230;
+  return Math.max(140, Math.round(230 * ratio + bessBoost * (1 - ratio)));
+}
+
+function getCountryHourlyIncome(cid) {
+  const b = state.buildings[cid] || {};
+  let inc = 1500;
+  for (const item of BUILDINGS) inc += (b[item.id] || 0) * (item.incomeHr || 0);
+  const voltFactor = getVoltage(cid) / 230;
+  const alertPenalty = state.alerts[cid] ? 0.88 : 1.0;
+  return Math.max(250, Math.round(inc * voltFactor * alertPenalty));
+}
+
+function getInterceptChance(targetId, weaponKind) {
+  const b = state.buildings[targetId] || {};
+  let chance = Math.min(0.75, 0.14 + (b.sam || 0) * 0.08 + (b.ew || 0) * 0.05);
+  if (weaponKind === "ballistic") chance *= 0.5;
+  if (weaponKind === "nuke") chance *= 0.25;
+  if (weaponKind === "uav") chance += (b.ew || 0) * 0.05;
+  return Math.max(0.05, Math.min(0.86, chance));
+}
+
+function spawnProjectile(fromId, toId, weapon) {
+  const src = state.countries[fromId];
+  const dst = state.countries[toId];
+  const angle = Math.atan2(dst.y - src.y, dst.x - src.x) + (Math.random() - 0.5) * 0.6;
+  state.projectiles.push({
+    fromId, toId, weapon,
+    x: src.x, y: src.y,
+    heading: angle,
+    shiftTimer: 1.0 + Math.random() * 1.8
+  });
+}
+
+function launchWeapon(weaponId, targetId) {
+  const myId = state.myId;
+  if (!myId || targetId === myId) return;
+  if (getRel(myId, targetId) !== "war") {
+    addLog(`Сначала объявите войну стране ${state.countries[targetId].name} во вкладке МИР / ДИП.`, "warn");
+    return;
+  }
+  const w = WEAPONS.find(x => x.id === weaponId);
+  const me = state.countries[myId];
+  if (!w || me.cash < w.cost) {
+    addLog(`Недостаточно средств на «${w ? w.name : weaponId}».`, "alert");
+    return;
+  }
+  me.cash -= w.cost;
+  spawnProjectile(myId, targetId, w);
+  addLog(`Запущен [${w.name}] по направлению к ${state.countries[targetId].name} (цель скрыта до подлёта).`, "info");
+}
+
+function resolveHit(proj) {
+  const targetId = proj.toId;
+  const dst = state.countries[targetId];
+  const w = proj.weapon;
+
+  if (w.kind !== "nuke" && Math.random() < getInterceptChance(targetId, w.kind)) {
+    state.flashes.push({ x: proj.x, y: proj.y, color: "#38bdf8", r: 16, life: 0.7 });
+    addLog(`ПВО страны ${dst.name} перехватила [${w.name}]!`, "good");
+    return;
+  }
+
+  if (w.kind === "recon_uav" || w.blast === 0) {
+    state.flashes.push({ x: dst.x, y: dst.y, color: "#38bdf8", r: 18, life: 0.8 });
+    addLog(`Развед-БПЛА выполнил пролёт над ${dst.name}: данные разведки обновлены.`, "info");
+    return;
+  }
+
+  const shelterMult = state.alerts[targetId] ? 0.35 : 1.0;
+  const deadAdd = Math.max(15, Math.round(w.blast * (0.65 + Math.random() * 0.7) * shelterMult));
+  const woundAdd = Math.max(35, Math.round(w.wounded * (0.65 + Math.random() * 0.7) * shelterMult));
+
+  state.dead[targetId] = (state.dead[targetId] || 0) + deadAdd;
+  state.wounded[targetId] = (state.wounded[targetId] || 0) + woundAdd;
+  dst.pop = Math.max(100000, dst.pop - deadAdd);
+
+  const b = state.buildings[targetId];
+  if (w.kind === "sead") {
+    if (b.sam > 0) b.sam -= 1;
+    if (b.ew > 0) b.ew -= 1;
+    addLog(`Подавление ПВО в ${dst.name}: выведены из строя узлы ПВО/РЭБ.`, "good");
+  } else {
+    dst.loadMW += w.kind === "nuke" ? 20000 : 2600;
+    if (Math.random() < 0.55) {
+      const keys = ["tpp", "npp", "hpp", "mine", "chem", "steel", "rail", "uav_plant"];
+      const k = keys[Math.floor(Math.random() * keys.length)];
+      if (b[k] > 0) b[k] -= 1;
+    }
+  }
+
+  if (w.kind === "nuke") {
+    dst.cash = Math.max(1000, Math.round(dst.cash * 0.45));
+    addLog(`ЯДЕРНЫЙ УДАР по ${dst.name}! Погибших: +${deadAdd.toLocaleString()}, раненых: +${woundAdd.toLocaleString()}.`, "alert");
+  } else {
+    addLog(`Прилёт [${w.name}] в ${dst.name}: погибших +${deadAdd.toLocaleString()}, раненых +${woundAdd.toLocaleString()}, напряжение сети просело.`, "alert");
+  }
+
+  state.flashes.push({
+    x: dst.x, y: dst.y,
+    color: w.kind === "nuke" ? "#facc15" : "#ef4444",
+    r: w.kind === "nuke" ? 42 : 24,
+    life: 1.0
+  });
+}
+
+function buyBuilding(bId) {
+  const myId = state.myId;
+  const me = state.countries[myId];
+  const item = BUILDINGS.find(x => x.id === bId);
+  if (!me || !item || me.cash < item.cost) return;
+  me.cash -= item.cost;
+  state.buildings[myId][bId] = (state.buildings[myId][bId] || 0) + 1;
+  addLog(`Построено: ${item.name} (${me.name}).`, "good");
+  renderPanel();
+}
+
+function toggleAlert(cid) {
+  state.alerts[cid] = !state.alerts[cid];
+  addLog(state.alerts[cid] ? `Включена тревога: ${state.countries[cid].name}.` : `Тревога снята: ${state.countries[cid].name}.`, state.alerts[cid] ? "alert" : "info");
+  renderPanel();
+}
+
+function setDiploStatus(targetId, status) {
+  const myId = state.myId;
+  if (!myId || targetId === myId) return;
+  setRel(myId, targetId, status);
+  const names = { war: "ВОЙНА", ally: "СОЮЗ", truce: "ПЕРЕМИРИЕ", neutral: "НЕЙТРАЛИТЕТ" };
+  addLog(`Дипломатия с ${state.countries[targetId].name}: ${names[status] || status}.`, status === "war" ? "alert" : "good");
+  renderPanel();
+}
+
+function sendAid(targetId) {
+  const myId = state.myId;
+  const me = state.countries[myId];
+  const dst = state.countries[targetId];
+  if (!me || !dst || me.cash < 10000) return;
+  me.cash -= 10000;
+  dst.cash += 10000;
+  setRel(myId, targetId, "ally");
+  addLog(`Передана помощь $10,000 стране ${dst.name}. Установлен СОЮЗ.`, "good");
+  renderPanel();
+}
+
+function setSpeed(sp) {
+  state.speed = sp;
+  for (const s of [1, 5, 25]) {
+    const el = document.getElementById("spd" + s);
+    if (el) el.classList.toggle("active", s === sp);
+  }
+}
+
+function switchTab(tab) {
+  state.activeTab = tab;
+  document.querySelectorAll(".tab").forEach(t => t.classList.toggle("active", t.dataset.tab === tab));
+  renderPanel();
+}
+
+function stepSimulation(realDt) {
+  const dt = realDt * state.speed;
+  state.gameSeconds += dt * GAME_SEC_PER_REAL_SEC;
+  state.hourAccumulator += dt * GAME_SEC_PER_REAL_SEC;
+
+  while (state.hourAccumulator >= 3600) {
+    state.hourAccumulator -= 3600;
+    for (const c of COUNTRIES_DEF) {
+      const cid = c.id;
+      const cntry = state.countries[cid];
+      cntry.cash += getCountryHourlyIncome(cid);
+      if (cntry.loadMW > c.loadMW) cntry.loadMW = Math.max(c.loadMW, cntry.loadMW - 950);
+    }
+
+    const warPairs = Object.entries(state.relations).filter(([, st]) => st === "war");
+    if (warPairs.length > 0 && Math.random() < 0.6) {
+      const [pairKey] = warPairs[Math.floor(Math.random() * warPairs.length)];
+      const [a, b] = pairKey.split("|");
+      const attacker = Math.random() < 0.5 ? a : b;
+      const defender = attacker === a ? b : a;
+      if (attacker !== state.myId) {
+        const pool = [WEAPONS[1], WEAPONS[2], WEAPONS[3], WEAPONS[4]];
+        const chosen = pool[Math.floor(Math.random() * pool.length)];
+        spawnProjectile(attacker, defender, chosen);
+        if (defender === state.myId) {
+          addLog(`ТРЕВОГА! Зафиксирован пуск [${chosen.name}] в вашу сторону (курс меняется).`, "alert");
+        }
+      }
+    }
+  }
+
+  for (let i = state.projectiles.length - 1; i >= 0; i--) {
+    const p = state.projectiles[i];
+    const dst = state.countries[p.toId];
+    p.shiftTimer -= dt;
+    const dx = dst.x - p.x;
+    const dy = dst.y - p.y;
+    const dist = Math.hypot(dx, dy);
+    const desiredAngle = Math.atan2(dy, dx);
+
+    if (p.shiftTimer <= 0 && dist > 0.06) {
+      p.shiftTimer = 1.0 + Math.random() * 1.8;
+      p.heading = desiredAngle + (Math.random() - 0.5) * p.weapon.erratic;
+    } else {
+      p.heading = desiredAngle;
+    }
+
+    const stepDist = (p.weapon.speed / 1000) * dt;
+    p.x += Math.cos(p.heading) * stepDist;
+    p.y += Math.sin(p.heading) * stepDist;
+
+    if (dist <= 0.022) {
+      p.x = dst.x;
+      p.y = dst.y;
+      resolveHit(p);
+      state.projectiles.splice(i, 1);
+    }
+  }
+
+  for (let i = state.flashes.length - 1; i >= 0; i--) {
+    state.flashes[i].life -= dt;
+    if (state.flashes[i].life <= 0) state.flashes.splice(i, 1);
+  }
+}
+EOF
+  cat << 'EOF' >> ~/apk_repo/www/index.html
+const canvas = document.getElementById("gameCanvas");
+const ctx = canvas.getContext("2d");
+
+function resizeCanvas() {
+  const rect = canvas.parentElement.getBoundingClientRect();
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+  canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+window.addEventListener("resize", resizeCanvas);
+
+canvas.addEventListener("click", (e) => {
+  const rect = canvas.getBoundingClientRect();
+  const nx = (e.clientX - rect.left) / rect.width;
+  const ny = (e.clientY - rect.top) / rect.height;
+  let best = null;
+  let bestDist = 0.06;
+  for (const c of COUNTRIES_DEF) {
+    const d = Math.hypot(c.x - nx, c.y - ny);
+    if (d < bestDist) { bestDist = d; best = c.id; }
+  }
+  if (best) {
+    state.selectedCountryId = best;
+    renderPanel();
+  }
+});
+
+function drawMap() {
+  const rect = canvas.getBoundingClientRect();
+  const w = rect.width;
+  const h = rect.height;
+  ctx.clearRect(0, 0, w, h);
+
+  ctx.strokeStyle = "rgba(56, 189, 248, 0.07)";
+  ctx.lineWidth = 1;
+  for (let gx = 0; gx <= w; gx += 48) { ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, h); ctx.stroke(); }
+  for (let gy = 0; gy <= h; gy += 48) { ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(w, gy); ctx.stroke(); }
+
+  if (state.myId && state.countries[state.myId]) {
+    const me = state.countries[state.myId];
+    for (const c of COUNTRIES_DEF) {
+      if (c.id === state.myId) continue;
+      const rel = getRel(state.myId, c.id);
+      if (rel === "ally" || rel === "truce") {
+        ctx.save();
+        ctx.setLineDash([6, 5]);
+        ctx.strokeStyle = rel === "ally" ? "rgba(59, 130, 246, 0.55)" : "rgba(245, 158, 11, 0.45)";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(me.x * w, me.y * h);
+        ctx.lineTo(c.x * w, c.y * h);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+  }
+
+  for (const c of COUNTRIES_DEF) {
+    const px = c.x * w;
+    const py = c.y * h;
+    const isMe = c.id === state.myId;
+    const isSel = c.id === state.selectedCountryId;
+    const rel = state.myId ? getRel(state.myId, c.id) : "neutral";
+    const isAlert = !!state.alerts[c.id];
+
+    if (isAlert) {
+      ctx.strokeStyle = "rgba(239, 68, 68, 0.8)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(px, py, 18, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    let fill = c.color;
+    if (isMe) fill = "#38bdf8";
+    else if (rel === "war") fill = "#ef4444";
+    else if (rel === "ally") fill = "#3b82f6";
+
+    ctx.fillStyle = fill;
+    ctx.beginPath();
+    ctx.arc(px, py, isSel ? 10 : 7, 0, Math.PI * 2);
+    ctx.fill();
+
+    if (isSel) {
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+
+    ctx.fillStyle = "#e6eef8";
+    ctx.font = "600 10px sans-serif";
+    ctx.textAlign = "center";
+    const tag = isMe ? `${c.name} [ВЫ]` : rel === "war" ? `${c.name} [ВОЙНА]` : c.name;
+    ctx.fillText(tag, px, py - 12);
+  }
+
+  for (const p of state.projectiles) {
+    const px = p.x * w;
+    const py = p.y * h;
+    const isThreatToMe = p.toId === state.myId;
+    const isMine = p.fromId === state.myId;
+    ctx.strokeStyle = isThreatToMe ? "#ef4444" : isMine ? "#38bdf8" : "#f59e0b";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(px, py);
+    ctx.lineTo(px - Math.cos(p.heading) * 16, py - Math.sin(p.heading) * 16);
+    ctx.stroke();
+
+    ctx.fillStyle = ctx.strokeStyle;
+    ctx.beginPath();
+    ctx.arc(px, py, 4, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  for (const f of state.flashes) {
+    ctx.strokeStyle = f.color;
+    ctx.globalAlpha = Math.max(0, f.life);
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(f.x * w, f.y * h, f.r * (1.3 - f.life * 0.3), 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+  }
+}
+
+function renderCountryPickerList() {
+  const q = (document.getElementById("countrySearch")?.value || "").trim().toLowerCase();
+  const box = document.getElementById("startCountryList");
+  box.innerHTML = "";
+  const list = COUNTRIES_DEF.filter(c => !q || c.name.toLowerCase().includes(q) || c.id.toLowerCase().includes(q));
+  for (const c of list) {
+    const cur = state.countries[c.id];
+    const btn = document.createElement("button");
+    btn.className = "c-btn";
+    btn.innerHTML = `<b>${c.name}</b> <span class="muted">(${c.id})</span><br><span class="muted">Нас.: ${(cur.pop / 1e6).toFixed(1)}M • Каз.: $${Math.round(cur.cash / 1000)}k</span>`;
+    btn.onclick = () => {
+      state.myId = c.id;
+      if (state.selectedCountryId === c.id) {
+        const other = COUNTRIES_DEF.find(x => x.id !== c.id);
+        if (other) state.selectedCountryId = other.id;
+      }
+      document.getElementById("startModal").style.display = "none";
+      addLog(`Выбрана страна: ${c.name}. Развивайте экономику, сеть и ПВО или объявляйте войну.`, "good");
+      renderAll();
+    };
+    box.appendChild(btn);
+  }
+}
+
+function openCountryPicker() {
+  const inp = document.getElementById("countrySearch");
+  if (inp) inp.value = "";
+  renderCountryPickerList();
+  document.getElementById("startModal").style.display = "flex";
+}
+
+function renderPanel() {
+  const body = document.getElementById("panelBody");
+  const myId = state.myId || "UKR";
+  const selId = state.selectedCountryId && state.selectedCountryId !== myId
+    ? state.selectedCountryId
+    : (COUNTRIES_DEF.find(c => c.id !== myId)?.id || "RUS");
+  const sel = state.countries[selId];
+  const me = state.countries[myId];
+
+  if (state.activeTab === "build") {
+    const bMap = state.buildings[myId] || {};
+    body.innerHTML = `<div class="muted">Строительство и энергетика: <b>${me.name}</b></div>` + BUILDINGS.map(b => {
+      const cnt = bMap[b.id] || 0;
+      return `
+        <div class="card">
+          <div class="card-hdr"><b>${b.name}</b><span class="stat ok" style="padding:2px 6px">Шт.: <b>${cnt}</b></span></div>
+          <div class="muted" style="margin-bottom:6px">${b.desc}</div>
+          <div class="row" style="justify-content:space-between">
+            <span class="muted">Цена: <b>$${b.cost.toLocaleString()}</b></span>
+            <button class="btn ok" ${me.cash < b.cost ? "disabled" : ""} onclick="buyBuilding('${b.id}')">Построить</button>
+          </div>
+        </div>
+      `;
+    }).join("");
+  } else if (state.activeTab === "strike") {
+    const rel = getRel(myId, selId);
+    body.innerHTML = `
+      <div class="card">
+        <div class="card-hdr"><b>Цель: ${sel.name}</b><span class="muted">Статус: <b>${rel.toUpperCase()}</b></span></div>
+        <div class="row" style="max-height:84px;overflow-y:auto">
+          ${COUNTRIES_DEF.filter(c => c.id !== myId).map(c =>
+            `<button class="btn ${c.id === selId ? "active" : ""}" onclick="state.selectedCountryId='${c.id}';renderPanel()">${c.name}</button>`
+          ).join("")}
+        </div>
+        ${rel !== "war" ? `<div class="muted" style="margin-top:6px;color:#fbbf24">Нажмите «Война» во вкладке МИР / ДИП для ударов по стране ${sel.name}.</div>` : ""}
+      </div>
+    ` + WEAPONS.map(w => `
+      <div class="card">
+        <div class="weap-item">
+          <div class="weap-thumb">${w.svg}</div>
+          <div>
+            <div class="card-hdr"><b>${w.name}</b><span style="color:#86efac;font-weight:700">$${w.cost.toLocaleString()}</span></div>
+            <div class="muted" style="margin-bottom:6px">${w.role}</div>
+            <button class="btn ${w.kind === "nuke" ? "danger" : "warn"}" ${me.cash < w.cost || rel !== "war" ? "disabled" : ""} onclick="launchWeapon('${w.id}','${selId}')">
+              Запустить по ${sel.name}
+            </button>
+          </div>
+        </div>
+      </div>
+    `).join("");
+  } else if (state.activeTab === "alert") {
+    body.innerHTML = `<div class="muted">Ручное управление тревогами. Тревога снижает потери от ударов, но даёт небольшую нагрузку на экономику.</div>` +
+      COUNTRIES_DEF.map(c => {
+        const active = !!state.alerts[c.id];
+        return `
+          <div class="card">
+            <div class="card-hdr"><b>${c.name} ${c.id === myId ? "(ВАША)" : ""}</b><span class="muted">Сеть: <b>${getVoltage(c.id)} В</b></span></div>
+            <div class="row" style="justify-content:space-between">
+              <span class="muted">Статус: <b style="color:${active ? "#f87171" : "#86efac"}">${active ? "ТРЕВОГА" : "СПОКОЙНО"}</b></span>
+              <button class="btn ${active ? "danger" : "warn"}" onclick="toggleAlert('${c.id}')">${active ? "Снять тревогу" : "Включить тревогу"}</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+  } else if (state.activeTab === "world") {
+    body.innerHTML = `<div class="muted">Мир и дипломатия: развивайтесь, заключайте союзы и перемирия или объявляйте войну.</div>` +
+      COUNTRIES_DEF.filter(c => c.id !== myId).map(c => {
+        const cur = state.countries[c.id];
+        const rel = getRel(myId, c.id);
+        return `
+          <div class="card">
+            <div class="card-hdr"><b>${c.name}</b><span class="muted">Статус: <b>${rel.toUpperCase()}</b></span></div>
+            <div class="muted" style="margin-bottom:6px">Нас.: ${(cur.pop / 1e6).toFixed(1)}M • Казна: $${Math.round(cur.cash).toLocaleString()}</div>
+            <div class="row">
+              <button class="btn danger" onclick="setDiploStatus('${c.id}','war')">Война</button>
+              <button class="btn ok" onclick="setDiploStatus('${c.id}','ally')">Союз</button>
+              <button class="btn warn" onclick="setDiploStatus('${c.id}','truce')">Перемирие</button>
+              <button class="btn" ${me.cash < 10000 ? "disabled" : ""} onclick="sendAid('${c.id}')">Помощь $10k</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+  }
+}
+
+function renderHud() {
+  const myId = state.myId || "UKR";
+  const me = state.countries[myId];
+  const selId = state.selectedCountryId && state.selectedCountryId !== myId
+    ? state.selectedCountryId
+    : (COUNTRIES_DEF.find(c => c.id !== myId)?.id || "RUS");
+  const en = state.countries[selId];
+
+  const day = Math.floor(state.gameSeconds / 86400) + 1;
+  const rem = state.gameSeconds % 86400;
+  const hh = String(Math.floor(rem / 3600)).padStart(2, "0");
+  const mm = String(Math.floor((rem % 3600) / 60)).padStart(2, "0");
+
+  const { gen, load } = getCountryPower(myId);
+  document.getElementById("hudMyCountry").textContent = me.name;
+  document.getElementById("hudCash").textContent = `$${Math.round(me.cash).toLocaleString()}`;
+  document.getElementById("hudIncome").textContent = `(+$${getCountryHourlyIncome(myId).toLocaleString()}/ч)`;
+  document.getElementById("hudVolt").textContent = `${getVoltage(myId)} В`;
+  document.getElementById("hudPower").textContent = `${load}/${gen} МВт`;
+  document.getElementById("hudClock").textContent = `День ${day} • ${hh}:${mm}`;
+
+  document.getElementById("lblMyShort").textContent = me.name;
+  document.getElementById("myPop").textContent = Math.round(me.pop).toLocaleString();
+  document.getElementById("myDead").textContent = Math.round(state.dead[myId] || 0).toLocaleString();
+  document.getElementById("myWounded").textContent = Math.round(state.wounded[myId] || 0).toLocaleString();
+
+  document.getElementById("lblEnShort").textContent = en.name;
+  document.getElementById("enPop").textContent = Math.round(en.pop).toLocaleString();
+  document.getElementById("enDead").textContent = Math.round(state.dead[selId] || 0).toLocaleString();
+  document.getElementById("enWounded").textContent = Math.round(state.wounded[selId] || 0).toLocaleString();
+
+  document.getElementById("eventLog").innerHTML = state.logs.slice(0, 25).map(item =>
+    `<div class="log-item ${item.kind}"><b>[${item.time}]</b> ${item.text}</div>`
+  ).join("");
+}
+
+function renderAll() { renderHud(); renderPanel(); drawMap(); }
+
+initWorld();
+resizeCanvas();
+openCountryPicker();
+renderAll();
+
+let lastTs = performance.now();
+function loop(now) {
+  const realDt = Math.min(0.25, (now - lastTs) / 1000);
+  lastTs = now;
+  stepSimulation(realDt);
+  drawMap();
+  renderHud();
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
+EOF
+    
