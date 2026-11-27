@@ -2,7 +2,7 @@ name: Build Offline APK
 on:
   workflow_dispatch: {}
   push:
-    branches: [ main ]
+    branches: [ main, master ]
 
 jobs:
   build:
@@ -15,7 +15,7 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: 17
+          java-version: '21'
       - run: |
           npm init -y
           npm install @capacitor/core @capacitor/cli @capacitor/android
